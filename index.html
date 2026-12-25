@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>花束の手紙</title>
+<meta name="description" content="推しへ、お母さんへ、お父さんへ。好きな花で花束を作って贈ると、花言葉がつながって手紙になる。">
+<meta property="og:title" content="花束の手紙">
+<meta property="og:description" content="推しへ、お母さんへ、お父さんへ。好きな花で花束を作って贈ると、花言葉がつながって手紙になる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gunhana.com/hanataba-tegami/">
+<meta property="og:image" content="https://gunhana.com/hanataba-tegami/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="花束の手紙">
+<meta name="twitter:description" content="推しへ、お母さんへ、お父さんへ。好きな花で花束を作って贈ると、花言葉がつながって手紙になる。">
+<meta name="twitter:image" content="https://gunhana.com/hanataba-tegami/ogp.png">
+<meta name="theme-color" content="#efe6da">
+<link rel="icon" href="icon.png">
+<style>
+  :root{--ink:#4a3a34;--sub:#8b7568;--line:#e2d5c5;--paper:#fbf6ec;--rose:#a94f5c;--leaf:#5f7352;--min:"HtMin",serif;--maru:"HtMaru",sans-serif;--klee:"HtKlee","HtKanji","Klee One",cursive}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#efe6da;color:var(--ink);font-family:var(--maru);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  button,input{font-family:inherit;color:inherit} button{cursor:pointer} [hidden]{display:none!important}
+  #app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #view{position:relative;min-height:0;overflow:hidden} #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+  #panel{position:relative;background:var(--paper);box-shadow:0 -6px 24px rgba(80,50,30,.13);padding-bottom:env(safe-area-inset-bottom)}
+  .ic{height:40px;min-width:40px;padding:0 11px;border:0;border-radius:20px;background:rgba(255,252,246,.88);box-shadow:0 2px 8px rgba(80,50,30,.14);font-size:13px;white-space:nowrap}
+  .ic:disabled{opacity:.4}
+  #top{position:absolute;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:5px;z-index:3;pointer-events:none} #top>*{pointer-events:auto} #top i{flex:1;min-width:0;pointer-events:none}
+  #done{background:var(--rose);color:#fff;font-size:14px;padding:0 14px}
+  #say{position:absolute;left:0;right:0;top:calc(58px + env(safe-area-inset-top));text-align:center;pointer-events:none;z-index:2;font-size:13px} #say span{display:inline-block;padding:7px 15px;border-radius:16px;background:rgba(255,252,246,.9);line-height:1.55}
+  #bClear{position:absolute;right:10px;top:calc(54px + env(safe-area-inset-top));height:34px;font-size:12.5px;z-index:2;color:var(--rose)} body:not(.make) #bClear{display:none}
+  @media (max-width:859px){#say{right:92px}}
+  #place{position:absolute;left:0;right:0;bottom:9px;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:3px 10px;scrollbar-width:none} #place::-webkit-scrollbar{display:none} #place::before,#place::after{content:"";margin:auto} body:not(.letter) #place,body.gift #place{display:none}
+  #place button{flex:none;height:36px;padding:0 13px;border:1.5px solid transparent;border-radius:18px;background:rgba(255,252,246,.9);box-shadow:0 2px 8px rgba(80,50,30,.14);font-size:12.5px;white-space:nowrap} #place .on{border-color:var(--rose);color:var(--rose)} #place .turn{color:var(--sub)}
+  @media (max-width:859px){#place{gap:5px;bottom:6px;padding:3px 8px} #place button{padding:0 11px;font-size:12px}}
+  /* 道具の欄 */
+  #tabs{display:flex;padding:0 6px;border-bottom:1px solid var(--line)} #tabs button{flex:1 1 auto;white-space:nowrap;height:42px;border:0;background:none;font-size:13.5px;color:var(--sub);border-bottom:2px solid transparent;padding:0} #tabs .on{color:var(--rose);border-color:var(--rose)}
+  #subs{display:flex;gap:6px;padding:7px 10px 0} #subs button{height:30px;padding:0 13px;border:0;border-radius:15px;background:#f1e7d9;color:var(--sub);font-size:12.5px;white-space:nowrap} #subs .on{background:var(--rose);color:#fff}
+  .tip{flex:none;font-size:11.5px;color:var(--sub);line-height:1.7;margin:0} #list .tip{align-self:center;width:9.5em;margin-left:8px} .wd{width:150px;height:42px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px;outline:none;-webkit-user-select:text;user-select:text} .wd:focus{border-color:var(--rose)} .op.go{background:var(--rose);border-color:var(--rose);color:#fff}
+  .crop{width:min(300px,72vw,44vh);touch-action:none;cursor:grab} .zoom{display:flex;align-items:center;gap:10px;justify-content:center;font-size:12px} .zoom input{width:200px;accent-color:var(--rose);height:30px} .pics{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:8px 0} .pics button{height:54px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:0 14px;font-size:13px} .pics button:has(canvas){padding:0;overflow:hidden} .pics canvas{width:50px;height:50px;display:block} .pics .on{border-color:var(--rose)} .big:disabled{opacity:.4}
+  #list{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:8px 10px 10px;height:126px;scrollbar-width:none;touch-action:pan-x} #list::-webkit-scrollbar{display:none} @media (hover:hover){#list{cursor:grab}}
+  .fl{position:relative;flex:none;width:82px;border:0;background:none;padding:0;font-size:11px;line-height:1.25;text-align:center} .fl canvas{display:block;width:82px;height:78px;pointer-events:none} .fl b{font-weight:400;display:block;white-space:nowrap;letter-spacing:-.04em}
+  .fl .lg{font-size:.8em;letter-spacing:-.09em} .fl.lk canvas{opacity:.5} .fl .m,.op .m{position:absolute;right:2px;top:2px;font-size:10px;background:#fff;color:#b5651d;border:1px solid #eac79d;border-radius:9px;padding:0 6px;line-height:16px}
+  .set{flex:none;display:flex;flex-direction:column;gap:7px;padding-right:14px;margin-right:8px;border-right:1px solid var(--line)} .set:last-child{border:0} .set h4{margin:0;font-size:11px;font-weight:400;color:var(--sub)} .set>div{display:flex;gap:7px;align-items:center}
+  .op{position:relative;height:42px;padding:0 14px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-size:13px;white-space:nowrap} .op.on{border-color:var(--rose);color:var(--rose)} .op.lk{color:#ab9c90} .op .m{top:-9px;right:-3px}
+  .dot{flex:none;width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #d8c8b6,inset 0 -4px 8px rgba(0,0,0,.08);padding:0} .dot.on{box-shadow:0 0 0 2.5px var(--rose)} .dot.lk{opacity:.45}
+  /* えらんだ花 */
+  #edit{position:absolute;left:0;right:0;bottom:100%;background:rgba(255,252,246,.95);border-radius:16px 16px 0 0;padding:9px 12px 8px;box-shadow:0 -4px 16px rgba(80,50,30,.1)}
+  #edit .r{display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px} #edit .r::-webkit-scrollbar{display:none} #eName{font-family:var(--min);font-size:16px;white-space:nowrap;margin-right:4px} #edit .dot{width:30px;height:30px}
+  .sm{flex:none;height:34px;padding:0 11px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:12.5px;white-space:nowrap} .sm.del{color:var(--rose)}
+  #more label{display:flex;align-items:center;gap:10px;font-size:12px;margin-top:7px} #more input{flex:1;accent-color:var(--rose);height:26px}
+  /* 手紙 */
+  #letter{display:none;height:100%;overflow-y:auto;overscroll-behavior:contain;background:#e9ded0} .note{position:relative;margin:14px 12px 10px;padding:30px 24px 26px;background-size:100% 100%;background-color:#f7efdf;border-radius:3px;box-shadow:0 5px 18px rgba(80,50,30,.2);min-height:200px}
+  .note .who{display:flex;align-items:center;gap:6px;font-family:var(--klee);font-size:18px} .who input{min-width:3.2em;width:7em;field-sizing:content;border:0;border-bottom:1px dashed #bda78f;background:none;font-size:18px;padding:3px 2px;border-radius:0;outline:none;-webkit-user-select:text;user-select:text} .who input::placeholder{color:#b9a898} .who span{flex:none} .who.fr{justify-content:flex-end;margin-top:10px} .fr input{text-align:right}
+  .ln{padding:11px 0 0;font-family:var(--klee);font-size:19px;line-height:1.6} .ln p{margin:0} .pt{cursor:pointer} .who2{display:flex;flex-wrap:wrap;gap:2px 14px;opacity:0;transition:opacity .4s} .ln.ok .who2{opacity:1} .who2 button{display:flex;gap:7px;align-items:center;border:0;background:none;padding:3px 0;text-align:left;font-family:var(--maru);font-size:11.5px;color:var(--sub);line-height:1.5} .who2 u{flex:none;white-space:nowrap;text-decoration:none;border:1px solid #d5c0a8;border-radius:8px;padding:0 6px;color:var(--rose)} .ln i{font-style:normal;opacity:0} .ln i.s{opacity:1} #lOpen{font-family:var(--klee);font-size:19px;line-height:1.6;padding-top:9px}
+  .m-dark{color:#9c1524;font-size:21px;letter-spacing:.05em} .m-dark i{position:relative} .note[data-p="4"] .m-dark{color:#ff9aa2} .m-bye{letter-spacing:.06em}
+  .note:not([data-p="0"]){box-shadow:none;background-color:transparent;padding:46px 32px 40px} .note[data-p="1"]{padding-top:86px;padding-bottom:84px} .note[data-p="4"],.note[data-p="5"]{padding-top:74px} .note[data-p="4"] .who2 u{border-color:#6d74a6;color:#ffd3da} .note[data-p="3"] .who2 u,.note[data-p="5"] .who2 u{border-color:#8f6a45;color:#7a1f2c} .note[data-p="4"] .who input{border-color:#7b82b0} .note[data-p="4"] .who input::placeholder{color:#8f95bd}
+  #lSeal{width:76px;height:76px;margin-right:auto;opacity:0;transform:scale(1.7) rotate(-14deg);filter:drop-shadow(0 3px 3px rgba(50,25,15,.4))} .sealed #lSeal{opacity:1;transform:rotate(-9deg);transition:transform .2s cubic-bezier(.5,0,.9,.5),opacity .1s}
+  #dress{position:sticky;bottom:0;z-index:2;display:flex;gap:4px;overflow-x:auto;padding:14px 12px calc(12px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -6px 20px rgba(80,50,30,.16);scrollbar-width:none} #dress::-webkit-scrollbar{display:none}
+  #lEnd{font-family:var(--klee);font-size:18px;margin-top:16px;min-height:1.6em} #after{padding:2px 14px calc(22px + env(safe-area-inset-bottom));text-align:center} #lTitle{font-family:var(--min);font-size:23px;line-height:1.45;margin:14px 0 12px} #lTitle small{display:block;font:400 12px var(--maru);color:var(--sub)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0} .big{height:50px;padding:0 24px;border:0;border-radius:25px;background:var(--rose);color:#fff;font-size:16px;box-shadow:0 4px 12px rgba(120,50,60,.24)} .mid{height:44px;padding:0 17px;border:1.5px solid #d9c5b0;border-radius:22px;background:#fffaf1;font-size:14px}
+  .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px} .links a{font-size:12px;color:var(--sub);text-decoration:none;border:1px solid #d3c1ad;border-radius:15px;padding:6px 13px;background:rgba(255,252,246,.7)}
+  /* 最初の画面 */
+  #title{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(34px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
+  #title h1{font-family:var(--min);font-weight:400;font-size:clamp(40px,11.5vw,62px);letter-spacing:.1em;margin:0;text-indent:.1em;color:#57403a} #title p{margin:8px 0 0;font-size:14px;line-height:1.8} #tBox{width:100%;max-width:420px;padding:16px 12px 12px;border-radius:22px;background:rgba(255,251,244,.86)}
+  #tBox .btns{margin-top:10px}
+  /* 重ねる画面 */
+  .over{position:fixed;inset:0;z-index:20;background:rgba(66,48,40,.6);display:flex;align-items:center;justify-content:center;padding:14px} .sheet{background:var(--paper);border-radius:18px;width:100%;max-width:560px;max-height:100%;overflow-y:auto;padding:16px;text-align:center;font-size:14px;line-height:1.7} .sheet img{max-width:100%;max-height:64vh;border-radius:8px;box-shadow:0 4px 16px rgba(80,50,30,.25);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto} .sheet h2{font-family:var(--min);font-weight:400;font-size:22px;margin:2px 0 8px}
+  .bk{display:flex;gap:12px;text-align:left;padding:11px 0;border-top:1px solid var(--line)} .bk canvas{flex:none;width:72px;height:72px} .bk b{font-family:var(--min);font-weight:400;font-size:17px} .bk p{margin:2px 0;font-size:12px;color:var(--sub);line-height:1.6} .bk span{display:inline-block;font-size:12.5px;margin:3px 5px 0 0;padding:1px 9px;border-radius:10px;background:#f1e6d6} .bk .no{color:#b8a898;background:none;border:1px dashed #d8c7b4}
+  .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} .kp button{border:0;background:none;padding:0;font-size:11.5px;line-height:1.4} .kp canvas{width:100%;border-radius:10px;display:block;margin-bottom:4px}
+  #load{position:fixed;inset:0;z-index:30;background:#efe6da;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--sub);transition:opacity .4s}
+  #load{text-align:center} #load i{display:block;width:150px;height:5px;margin:14px auto 0;border-radius:3px;background:linear-gradient(var(--rose),var(--rose)) 0 0/var(--p,4%) 100% no-repeat #e0d2c1;transition:background-size .5s}
+  body.title #panel,body.title #top,body.title #say{display:none} body.title #app{grid-template-rows:1fr}
+  body.letter #app{grid-template-rows:42% 58%} body.letter #tool,body.letter #top .mk{display:none} body.letter #letter{display:block}
+  @media (min-width:860px) and (min-aspect-ratio:1/1){
+    #app,body.letter #app{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 430px} body.title #app{grid-template-columns:1fr}
+    #panel{min-height:0;height:100vh} #tool{height:100%;display:flex;flex-direction:column} #list{flex:1;height:auto;min-height:0;flex-wrap:wrap;align-content:flex-start;overflow-y:auto;overflow-x:hidden;padding:14px;gap:8px 5px;scrollbar-width:thin;touch-action:pan-y} .fl{width:94px;font-size:12.5px} .fl canvas{width:94px;height:92px}
+    #edit{position:static;order:3;border-radius:0;border-top:1px solid var(--line);box-shadow:none} #edit .r{flex-wrap:wrap} #dress{flex-wrap:wrap;padding:16px 22px 8px} .note:not([data-p="0"]){padding-left:52px;padding-right:52px} .set{border:0;width:100%;margin:0 0 10px} .set>div{flex-wrap:wrap} .note,.note[data-p="0"]{margin:26px 24px 12px;padding:44px 40px 36px}
+    #title{justify-content:center;align-items:flex-start;padding-left:7vw;gap:28px} #title>*{width:420px}
+  }
+  @media (max-height:620px) and (max-width:859px){ #list{height:112px} #title{padding-top:16px} }
+</style>
+</head>
+<body class="title">
+<div id="app">
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div id="top">
+      <button class="ic" id="bBack">もどる</button><button class="ic" id="bMute"></button><i></i>
+      <button class="ic mk" id="bUndo">戻す</button><button class="ic mk" id="bTidy">整える</button><button class="ic mk" id="done">包んで贈る</button>
+    </div>
+    <button class="ic" id="bClear" hidden>全部抜く</button>
+    <div id="place"></div>
+    <div id="say" hidden><span></span></div>
+    <div id="title">
+      <div><h1>花束の手紙</h1><p id="tLead">推しへ、お母さんへ、お父さんへ。<br>花束を贈ると、花言葉が手紙になります。</p></div>
+      <div id="tBox">
+        <button class="big" id="bStart">花束を作る</button>
+        <div class="btns"><button class="mid" id="bCont" hidden>前の続きから</button><button class="mid" id="bBook">花言葉ノート</button><button class="mid" id="bKeep" hidden>とっておいた花束</button></div>
+        <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
+        <div data-gh-member></div>
+      </div>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="tool">
+      <div id="edit" hidden>
+        <div class="r"><span id="eName"></span><span id="eCols" class="r"></span></div>
+        <div class="r" style="margin-top:6px"><button class="sm" id="eFix">なおす</button><button class="sm" id="eTurn">向き</button><button class="sm" id="eCopy">もう1本</button><button class="sm del" id="eDel">はずす</button><button class="sm" id="eMore">もっと細かく</button></div>
+        <div id="more" hidden><div class="r"><button class="sm" id="eFront">前へ</button><button class="sm" id="eBack">後ろへ</button><button class="sm" id="eFlip">左右を反対に</button></div><label>大きさ<input type="range" id="eSize" min="50" max="180"></label><label>かたむき<input type="range" id="eRot" min="-180" max="180"></label></div>
+      </div>
+      <div id="tabs"></div><div id="subs"></div>
+      <div id="list"></div>
+    </div>
+    <div id="letter">
+      <div class="note" id="note">
+        <div class="who"><input id="to" maxlength="12" placeholder="だれ" aria-label="宛名"><span>へ</span></div>
+        <div id="lOpen" hidden></div><div id="lines"></div><div id="lEnd"></div>
+        <div class="who fr"><canvas id="lSeal" width="220" height="220" hidden></canvas><input id="fr" maxlength="12" placeholder="なまえ" aria-label="差出人"><span>より</span></div>
+      </div>
+      <div id="after" hidden>
+        <div id="lTitle"></div>
+        <div id="lHint" style="font-size:12px;color:var(--sub);line-height:1.7"></div>
+        <div class="btns"><button class="mid" id="bDress">手紙を着せかえる</button></div>
+        <div class="btns"><button class="big" id="bGift">リンクで贈る</button><button class="big" id="bImg" style="background:var(--leaf)">画像にする</button></div>
+        <div class="btns"><button class="mid" id="bX">Xにのせる</button><button class="mid" id="bSave">とっておく</button><button class="mid" id="bFix">花をなおす</button><button class="mid" id="bNew">新しく作る</button></div>
+        <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a><a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a></div>
+        <div data-gh-support></div>
+      </div>
+      <div id="dress" hidden></div>
+    </div>
+  </div>
+</div>
+<div class="over" id="over" hidden><div class="sheet" id="sheet"></div></div>
+<div id="load"><div>花をならべています<i></i></div></div>
+<script>function ld(p){var i=document.querySelector("#load i");if(i)i.style.setProperty("--p",p+"%")}</script>
+<script src="font.js?v=14"></script><script>ld(9)</script>
+<script src="audio.js?v=1"></script><script>ld(12)</script>
+<script src="img.js?v=7"></script><script>ld(68)</script>
+<script src="kit.js?v=6"></script><script>ld(90)</script>
+<script src="place.js?v=2"></script><script>ld(97)</script>
+<script src="scenes.js?v=12"></script>
+<script src="link.js?v=6"></script>
+<script src="depth.js?v=8"></script>
+<script src="oshi.js?v=9"></script>
+<script src="sets.js?v=3"></script>
+<script src="hana.js?v=19"></script>
+<script src="main.js?v=34"></script>
+<!-- アクセス解析ここから -->
+<script>window.GH_RESULT_MANUAL = true;</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-50PH44ZQKQ"></script>
+<script>
+// アクセス解析（Google アナリティクス）。数えるもの：
+//   game_start … 最初に画面を押した   result_view … 結果画面が出た
+//   share … 共有（method: x / native）   more_games … ほかのゲームも遊ぶ   author_x … 作者のX
+(function () {
+  if (location.protocol === 'file:') return;          // ダブルクリックで開いたときは送らない
+  var GAME = 'hanataba-tegami';
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-50PH44ZQKQ', { page_location: location.origin + location.pathname + location.search });      // 贈るリンクの中身（名前・写真）は送らない
+  function ev(name, p) { p = p || {}; p.game = GAME; gtag('event', name, p); }
+  window.ghTrack = ev;
+  var isShare = function (u) { return /\/intent\/(post|tweet)/.test(u); };
+
+  var started = false;
+  function start(e) {
+    if (started || (e.target.closest && e.target.closest('a'))) return;
+    started = true; ev('game_start');
+  }
+  addEventListener('pointerdown', start, true);
+  addEventListener('keydown', start, true);
+
+  addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    if (isShare(a.href)) ev('share', { method: 'x' });
+    else if (/^https:\/\/gunhana\.com\/?$/.test(a.href)) ev('more_games');
+    else if (/x\.com\/gunhana_games\/?$/.test(a.href)) ev('author_x');
+  }, true);
+
+  var wo = window.open;
+  window.open = function (u) {
+    if (typeof u === 'string' && isShare(u)) ev('share', { method: 'x' });
+    return wo.apply(window, arguments);
+  };
+  if (navigator.share) {
+    var ns = navigator.share.bind(navigator);
+    navigator.share = function (d) { ev('share', { method: 'native' }); return ns(d); };
+  }
+
+  // 結果画面：「作者のX」のリンクが見えるようになったら1回数える
+  if (!window.GH_RESULT_MANUAL) {
+    var shown = false;
+    setInterval(function () {
+      var v = [].some.call(document.querySelectorAll('a[href^="https://x.com/gunhana_games"]'), function (a) {
+        var r = a.getBoundingClientRect();     // 画面の外に置いて隠している場合も「見えていない」
+        if (!r.width || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
+        for (var el = a; el && el.nodeType === 1; el = el.parentElement) {
+          var s = getComputedStyle(el);
+          if (s.visibility === 'hidden' || s.opacity === '0') return false;
+        }
+        return true;
+      });
+      if (v && !shown) ev('result_view');
+      shown = v;
+    }, 1000);
+  }
+})();
+</script>
+<!-- アクセス解析ここまで -->
+<script>
+// 応援欄に出す、このゲームの月額メンバーのおまけ（gunhana-support.js が読む）
+window.GH_PERKS=[["月550円",["限定の包み紙（チュール）と、柄2つ（チェック・英字新聞）","限定の花 6種類と、花束につける飾り 4つ（パールのピン・羽など）","写真の形 4つ（まる・くも・お花・しかく）と、ふちの飾り 2つ（パール・レース）","風船の文字の色 10色","限定のリボン（ふわふわの布）と、背景2つ（夜の窓辺・カフェ）","手紙の着せかえ：便せん3種類・封ろうの形2つと色・インクの色","できあがりの画像に「★サポーター」の印"]],["月1,100円",["月550円のおまけを全部","＋ 限定の花 12種類","＋ すじの花びんと、花かんむりも作れる"]]];
+</script>
+<script src="https://gunhana.com/gunhana-support.js" defer></script>
+</body>
+</html>
