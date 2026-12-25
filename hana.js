@@ -204,7 +204,7 @@ const HANA = (() => {
       else { const e = EDGE[n], E = how === "wall" ? h * 1.02 : Math.min(h * .93, foot - 150 * v.k), k = Math.max(w / iw, E / (e * ih), (h - E) / ((1 - e) * ih)); x.drawImage(im, (w - iw * k) / 2, E - e * ih * k, iw * k, ih * k); }
       if (t.c) { x.globalCompositeOperation = "multiply"; x.globalAlpha = how === "top" ? .6 : 1; x.fillStyle = t.c; x.fillRect(0, 0, w, h); }
     }
-    x.restore();
+    x.restore(); if (o.bare) return how;
     // 花束
     const z0 = o.rough || 1, lw = Math.round(w * z0), lh = Math.round(h * z0), L = o.layer || cv(lw, lh); if (!o.keep) {
       if (L.width !== lw || L.height !== lh) { L.width = lw; L.height = lh; }

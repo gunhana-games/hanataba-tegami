@@ -149,10 +149,10 @@ const TABS = [["花", [["flower", "花"], ["small", "小花と葉"], ["feel", "�
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 function thumb(c, s, col, v, m) { const sp = HANA.sprite(s, col || 0, v || 0), x = c.getContext("2d"), k = Math.min((c.width - 8) / sp.w, (c.height - 8) / sp.h) * (m || 1); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high"; x.translate((c.width - sp.w * k) / 2, (c.height - sp.h * k) / 2); x.scale(k, k); if (sp.st) x.drawImage(sp.st, sp.sx, sp.sy); x.drawImage(sp.a, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
 function locked(m, name) { if (!m || lvl() >= m) return false; say("「" + name + "」は、" + PLAN[m] + "プランで使えます。\n合言葉は、最初の画面で入れられます。"); return true; }
-function chooser(L, after) {      // えらぶボタンと色の丸。after は、えらんだ後にすること
+function chooser(L, after, still) {      // えらぶボタンと色の丸。after は、えらんだ後にすること
   const set = (t, ...n) => { const d = el("div", "set"), r = el("div"); r.append(...n); d.append(el("h4", "", t), r); L.append(d); };
-  const op = (name, on, go, m) => { const n = el("button", "op" + (on ? " on" : "") + (m > lvl() ? " lk" : ""), name); if (m > lvl()) n.append(el("span", "m", PLAN[m])); n.onclick = () => { if (locked(m, name)) return; snap(); go(); after(); }; return n; };
-  const dot = (o, on, go, m) => { const n = el("button", "dot" + (on ? " on" : "") + (m > lvl() ? " lk" : "")); n.style.backgroundColor = o.c || "#efe4d6"; n.title = n.ariaLabel = o.n; n.onclick = () => { if (locked(m, o.n)) return; snap(); go(); after(); }; return n; };
+  const op = (name, on, go, m) => { const n = el("button", "op" + (on ? " on" : "") + (m > lvl() ? " lk" : ""), name); if (m > lvl()) n.append(el("span", "m", PLAN[m])); n.onclick = () => { if (locked(m, name)) return; still || snap(); go(); after(); }; return n; };
+  const dot = (o, on, go, m) => { const n = el("button", "dot" + (on ? " on" : "") + (m > lvl() ? " lk" : "")); n.style.backgroundColor = o.c || "#efe4d6"; n.title = n.ariaLabel = o.n; n.onclick = () => { if (locked(m, o.n)) return; still || snap(); go(); after(); }; return n; };
   return { set, op, dot };
 }
 const noRib = () => b.mode === "vase" || b.mode === "stand";      // リボンを結ばない形
@@ -380,10 +380,11 @@ function dressBox() {
 }
 $("bDress").onclick = () => { const L = $("dress"); L.hidden = !L.hidden; $("bDress").textContent = L.hidden ? "手紙を着せかえる" : "着せかえをとじる"; if (!L.hidden) { dressBox(); $("letter").scrollTo({ top: 0, behavior: "smooth" }); } snd("btn"); };
 // ---- 完成した花束の置き方 ----
+const places = () => ({ stand: ["白い部屋", "", "部屋"], vase: ["白い机", "", "部屋", "浮かべる"], crown: ["白い机", "リネンの布", "壁", "浮かべる"], wrap: ["白い机", "リネンの布", "部屋", "浮かべる"] }[b.mode]), placeOn = (p, i) => p === i || b.mode === "vase" && i === 0 && p === 1 || b.mode === "stand" && i === 0 && p !== 2;
 function placeBox() {
-  const L = $("place"), at = L.scrollLeft, how = { stand: ["白い部屋", "", "部屋"], vase: ["白い机", "", "部屋", "浮かべる"], crown: ["白い机", "リネンの布", "壁", "浮かべる"], wrap: ["白い机", "リネンの布", "部屋", "浮かべる"] }[b.mode]; L.textContent = "";
+  const L = $("place"), at = L.scrollLeft, how = places(); L.textContent = "";
   const go = f => () => { f(); lay = calm ? 1 : 0; dirty = true; snd("paper"); store.set("now", encode(b, names())); placeBox(); };
-  how.forEach((n, i) => { if (!n) return; const c = el("button", (b.place === i || b.mode === "vase" && i === 0 && b.place === 1 || b.mode === "stand" && i === 0 && b.place !== 2) ? "on" : "", n); c.onclick = go(() => { b.place = i; }); L.append(c); });
+  how.forEach((n, i) => { if (!n) return; const c = el("button", placeOn(b.place, i) ? "on" : "", n); c.onclick = go(() => { b.place = i; }); L.append(c); });
   if (HANA.pose(b) === "top") { const c = el("button", "turn", "向き"); c.onclick = go(() => { b.tilt = (b.tilt + 1) % 3; }); L.append(c); } L.scrollLeft = at;
 }
 // ---- 手紙の気分：書いている文に合わせて、部屋の光と舞う物が変わる。怖い文では曲が止まる ----
@@ -453,7 +454,7 @@ function decode(s) {      // 人から届いた文字も読むので、範囲の
 
 // ---- 画像・共有 ----
 const names = () => [$("to").value.trim(), $("fr").value.trim()];
-async function card(o, L, N) {
+async function card(o, L, N, S) {
   await OSHI.wait(o); await Promise.all(["20px HtMin", "20px HtKlee", "20px HtMaru", "20px HtKanji"].map(f => document.fonts.load(f, "花束の手紙" + N.join("")).catch(() => {})));
   const w = 1080, h = 1440, c = HANA.cv(w, h), x = c.getContext("2d"), KL = '"HtKlee","HtKanji","Klee One",serif'; x.imageSmoothingQuality = "high"; let fs = 36, rows, ph; const E = o.paper ? 26 : 0;      // 模様のある便せんは、上下の余白を広げる
   const wrap = (t, mw) => { const out = []; let s = ""; for (const ch of t) { if (x.measureText(s + ch).width > mw && !/[、。]/.test(ch)) { out.push(s); s = ch; } else s += ch; } out.push(s); return out; };
@@ -461,28 +462,44 @@ async function card(o, L, N) {
   const sent = []; L.lines.forEach(l => (sent[l.u] = sent[l.u] || []).push(l)); const col = l => l.mood === "dark" ? (PAPERS[o.paper].night ? "#ff9aa2" : "#9c1524") : inkOf(o).c;
   const lay = (u, r) => { let n = 0; const C = u.flatMap(l => [...l.text].map(() => col(l))); return r.map(t => { const S = []; for (const ch of t) { const c = C[n++], z = S.at(-1); z && z.c === c ? z.t += ch : S.push({ c, t: ch }); } return S; }); };
   for (; fs >= 25; fs--) { x.font = fs + "px " + KL; rows = sent.map(u => lay(u, wrap(u.map(l => l.text).join(""), 790))); ph = 190 + E * 2 + (L.open ? fs * 1.36 + 12 : 0) + rows.reduce((s, r) => s + r.length * fs * 1.36 + 34, 0) + fs * 2.6; if (ph < 690 + E) break; }
-  ph = Math.min(ph, 830); const top = h - ph - 34; HANA.stage(x, o, w, h, { l: 34, r: w - 34, t: 34, b: top + (HANA.pose(o) === "top" ? 34 : 30) }, {}); HANA.mood(x, w, h, L.mood, .85, 7.3);
-  x.save(); x.translate(w / 2, top + ph / 2); x.rotate(-.012); x.shadowColor = "rgba(70,45,30,.35)"; x.shadowBlur = 26; x.shadowOffsetY = 10; const pp = HANA.kit.desk, ik = inkOf(o); if (o.paper) x.drawImage(HANA.paper(960, ph, o.paper), -480, -ph / 2, 960, ph); else x.drawImage(pp, pp.width * .04, pp.height * .035, pp.width * .92, pp.height * .915, -480, -ph / 2, 960, ph); x.shadowColor = "transparent"; x.translate(-395, -ph / 2);
+  ph = Math.min(ph, 830); const top = h - ph - 34; HANA.stage(x, o, w, h, { l: 34, r: w - 34, t: 34, b: top + (HANA.pose(o) === "top" ? 34 : 30) }, {}); HANA.mood(x, w, h, L.mood, .85, 7.3); OMOTE.scatter(x, o, S.fall, top); OMOTE.frame(x, o, S.frame, top);
+  x.save(); x.translate(w / 2, top + ph / 2); x.rotate(-.012); if (S.cover) OMOTE.open(x, 1006, ph + 34, WCOL[S.ccol].c); x.shadowColor = "rgba(70,45,30,.35)"; x.shadowBlur = 26; x.shadowOffsetY = 10; const pp = HANA.kit.desk, ik = inkOf(o); if (o.paper) x.drawImage(HANA.paper(960, ph, o.paper), -480, -ph / 2, 960, ph); else x.drawImage(pp, pp.width * .04, pp.height * .035, pp.width * .92, pp.height * .915, -480, -ph / 2, 960, ph); x.shadowColor = "transparent"; x.translate(-395, -ph / 2);
   x.fillStyle = o.paper || o.ink ? ik.c : "#6b4a42"; x.font = '38px "HtMin",serif'; x.textAlign = "center"; x.fillText(L.title, o.paper === 5 ? 320 : 395, 80 + E, o.paper === 5 ? 490 : 600); x.textAlign = "left"; x.fillStyle = ik.c; let y = 134 + E; x.font = fs * .9 + "px " + KL; if (N[0]) x.fillText(N[0] + "へ", 70, y + 6); y += N[0] ? 24 : -14;
   if (L.open) { x.font = fs + "px " + KL; y += fs * 1.36; x.fillText(L.open, 0, y); y += 12; }
   sent.forEach((u, i) => { x.font = fs + "px " + KL; rows[i].forEach(r => { y += fs * 1.36; let q = 0; r.forEach(z => { x.fillStyle = z.c; x.fillText(z.t, q, y); q += x.measureText(z.t).width; }); }); y += 25; x.font = '19px "HtMaru",sans-serif'; x.fillStyle = ik.sub || "#a07c6c"; x.fillText(u.map(l => l.name + "　" + l.w).join("　／　"), 3, y, 787); y += 9; });
-  x.font = fs * .92 + "px " + KL; x.fillStyle = ik.c; y += fs * 1.5; x.fillText(L.end, 0, y); if (N[1]) { x.textAlign = "right"; x.fillText(N[1] + "より", 640, y + 4); } if (o.seal) { x.shadowColor = "rgba(50,25,15,.45)"; x.shadowBlur = 10; x.shadowOffsetY = 5; x.translate(752, ph - 84 - E * .6); x.rotate(.16); x.drawImage(HANA.seal(o.seal, o.scol), -66, -66, 132, 132); } x.restore();
-  x.textAlign = "left"; x.font = '20px "HtMaru",sans-serif'; x.fillStyle = BGS[o.bg].dark || L.mood === "dark" || L.mood === "bye" ? "rgba(255,255,255,.85)" : "rgba(90,64,52,.8)"; x.fillText("花束の手紙", 26, 40); x.fillText("gunhana.com/hanataba-tegami", 26, 66); if (lvl() >= 1) { x.textAlign = "right"; x.fillText("★ サポーター", w - 26, 40); }
+  x.font = fs * .92 + "px " + KL; x.fillStyle = ik.c; y += fs * 1.5; x.fillText(L.end, 0, y); if (N[1]) { const q = x.measureText(L.end).width + x.measureText(N[1] + "より").width > 600; x.textAlign = "right"; x.fillText(N[1] + "より", 640, y + (q ? fs * 1.25 : 4)); } if (o.seal) { x.shadowColor = "rgba(50,25,15,.45)"; x.shadowBlur = 10; x.shadowOffsetY = 5; x.translate(752, ph - 84 - E * .6); x.rotate(.16); x.drawImage(HANA.seal(o.seal, o.scol), -66, -66, 132, 132); } x.restore();
+  x.textAlign = "left"; x.font = '20px "HtMaru",sans-serif'; x.fillStyle = BGS[o.bg].dark || L.mood === "dark" || L.mood === "bye" ? "rgba(255,255,255,.85)" : "rgba(90,64,52,.8)"; const m = S.frame && S.frame < 4 ? 72 : 26; x.fillText("花束の手紙", m, m + 14); x.fillText("gunhana.com/hanataba-tegami", m, m + 40); if (lvl() >= 1) { if (S.frame > 3) x.fillText("★ サポーター", m, m + 66); else { x.textAlign = "right"; x.fillText("★ サポーター", w - m, m + 14); } }
   return c;
 }
-const over = (...n) => { const s = $("sheet"); s.textContent = ""; s.append(...n); $("over").hidden = false; s.scrollTop = 0; }, closeBtn = () => { const c = el("button", "mid", "とじる"); c.onclick = () => { $("over").hidden = true; }; return c; }, row = (...n) => { const d = el("div", "btns"); d.append(...n); return d; };
+const over = (...n) => { const s = $("sheet"); s.className = "sheet"; turnN++; s.textContent = ""; s.append(...n); $("over").hidden = false; s.scrollTop = 0; }, closeBtn = () => { const c = el("button", "mid", "とじる"); c.onclick = () => { $("over").hidden = true; }; return c; }, row = (...n) => { const d = el("div", "btns"); d.append(...n); return d; };
 $("over").addEventListener("click", e => { if (e.target === $("over")) $("over").hidden = true; });
-let busy = false; $("bImg").onclick = async () => {
-  if (busy) return; busy = true; $("bImg").textContent = "描いています"; await new Promise(r => setTimeout(r, 30)); try { await picture(); } catch (e) { note("画像を作れませんでした。\nもう一度ためしてください。"); } finally { busy = false; $("bImg").textContent = "画像にする"; }
+// ---- 贈る画像を作る：表紙・背景・飾りを選ぶ。花束と手紙の中身は、そのまま ----
+const LOOK = { cover: 1, ccol: 0, frame: 0, fall: 0 }, MAX = { cover: COVERS, ccol: WCOL, frame: FRAMES, fall: FALLS }; let wear = null, setAt = null, leaf = "cover", shots = null, turnN = 0;
+function readLook() { const s = store.get("look", {}) || {}; wear = {}; for (const k in LOOK) wear[k] = Number.isInteger(s[k]) && s[k] >= 0 && s[k] < MAX[k].length ? s[k] : LOOK[k]; }
+const pngOf = c => new Blob([Uint8Array.from(atob(c.toDataURL("image/png").split(",")[1]), v => v.charCodeAt(0))], { type: "image/png" });
+$("bImg").onclick = () => {
+  snd("paper"); readLook(); setAt = { place: b.place, bg: b.bg }; const s = $("sheet"), V = el("div", "mkv"), T = el("div", "mkt"), O = el("div", "mko"), go = el("button", "big"), touch = matchMedia("(pointer:coarse)").matches, can = touch && navigator.canShare && navigator.canShare({ files: [new File([new Blob(["a"])], "a.png", { type: "image/png" })] }); go.textContent = can ? "この画像を贈る" : "画像を保存";
+  over(V, T, O, row(go, closeBtn())); s.classList.add("mk"); wheelX(O);
+  const draw = async () => {
+    const n = ++turnN, o = { ...b, ...setAt }, S = { ...wear }; shots = null; go.disabled = true; let L; try { L = [await card(o, letter, names(), S)]; if (n !== turnN) return; if (S.cover) L.unshift(await front(o, letter, names(), S)); } catch (e) { if (n === turnN) V.replaceChildren(el("div", "", "画像を作れませんでした。もう一度ためしてください。")); return; }
+    if (n !== turnN) return; const sl = V.scrollLeft; V.replaceChildren(...L.map(c => { const d = el("div"); d.append(c); return d; })); V.scrollLeft = sl;
+    shots = new Promise(ok => setTimeout(() => { if (n !== turnN) return ok(null); const F = L.map((c, i) => new File([pngOf(c)], L.length > 1 ? "hanataba-" + (i + 1) + ".png" : "hanataba.png", { type: "image/png" })); L.forEach((c, i) => { const im = new Image(); im.alt = L.length > 1 && !i ? "手紙の表紙" : "花束と手紙"; im.onload = () => { if (n === turnN) c.replaceWith(im); setTimeout(() => URL.revokeObjectURL(im.src), 500); }; im.src = URL.createObjectURL(F[i]); }); go.disabled = false; ok(F); }, 260));
+  };
+  const box = () => {
+    T.replaceChildren(...[["cover", "表紙"], ["back", "背景"], ["deco", "飾り"]].map(([k, n]) => { const t = el("button", leaf === k ? "on" : "", n); t.onclick = () => { leaf = k; snd("btn"); O.scrollLeft = 0; box(); if (k === "cover") V.scrollTo({ left: 0, behavior: "smooth" }); }; return t; }));
+    const x = O.scrollLeft; O.textContent = ""; const { set, op, dot } = chooser(O, () => { store.set("look", wear); snd("btn"); box(); draw(); }, 1), pick = (k, L) => L.map((n, i) => op(n, wear[k] === i, () => { wear[k] = i; }));
+    if (leaf === "cover") { set("手紙の表紙", ...pick("cover", COVERS)); if (wear.cover) set("表紙の色", ...WCOL.map((o, i) => dot(o, wear.ccol === i, () => { wear.ccol = i; }))); }
+    if (leaf === "back") { set("置く所", ...places().map((n, i) => n && op(n, placeOn(setAt.place, i), () => { setAt.place = i; })).filter(Boolean)); set("色と部屋", ...BGS.map((o, i) => op(o.n, setAt.bg === i, () => { setAt.bg = i; if (o.img && b.mode !== "stand") setAt.place = 2; }, o.m))); }
+    if (leaf === "deco") { set("ふち", ...pick("frame", FRAMES)); set("散らす", ...pick("fall", FALLS)); } O.scrollLeft = x;
+  };
+  go.onclick = async () => { const F = shots && await shots; if (!F) return; if (can) { navigator.share({ files: F }).catch(() => {}); return; } for (const f of F) { const a = el("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); await new Promise(r => setTimeout(r, 350)); } };
+  box(); setTimeout(draw, 30);
 };
-async function picture() {
-  snd("paper"); const c = await card(b, letter, names()), blob = new Blob([Uint8Array.from(atob(c.toDataURL("image/png").split(",")[1]), v => v.charCodeAt(0))], { type: "image/png" }), img = new Image(), url = URL.createObjectURL(blob); img.src = url; img.alt = "花束と手紙";
-  const file = new File([blob], "hanataba-tegami.png", { type: "image/png" }), B = [], touch = matchMedia("(pointer:coarse)").matches;
-  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) { const s = el("button", "big", "画像を送る"); s.onclick = () => navigator.share({ files: [file] }).catch(() => {}); B.push(s); }
-  if (!touch) { const d = el("a", "mid", "ダウンロード"); d.href = url; d.download = "hanataba-tegami.png"; d.style.cssText = "line-height:41px;text-decoration:none;color:inherit"; B.push(d); }
-  over(img, el("div", "", touch ? "画像を長押しすると、保存できます。" : "右クリックでも、保存できます。"), row(...B, closeBtn()));
+async function front(o, L, N, S) {      // 表紙の絵
+  const c = HANA.cv(1080, 1440), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; HANA.stage(x, o, 1080, 1440, { l: 34, r: 1046, t: 34, b: 1100 }, { bare: 1 }); OMOTE.scatter(x, o, S.fall, 1440); OMOTE.frame(x, o, S.frame, 1440); OMOTE.cover(x, o, L, N, S); return c;
 }
-function askPhoto() { return new Promise(ok => { const y = el("button", "big", "写真も贈る"), n = el("button", "mid", "やめる"), end = v => () => { $("over").hidden = true; ok(v); }; y.onclick = end(true); n.onclick = end(false); over(el("h2", "", "写真も、リンクに入ります"), el("div", "", "届く写真は、小さくて粗くなります。"), el("div", "", "リンクを知っている人は、だれでも写真を見られます。"), el("div", "", "きれいなまま送りたい時は、「画像にする」で送ってください。"), row(y, n)); }); }
+const wheelX = n => n.addEventListener("wheel", e => { if (n.scrollWidth > n.clientWidth + 4 && e.deltaY) { n.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+function askPhoto() { return new Promise(ok => { const y = el("button", "big", "写真も贈る"), n = el("button", "mid", "やめる"), end = v => () => { $("over").hidden = true; ok(v); }; y.onclick = end(true); n.onclick = end(false); over(el("h2", "", "写真も、リンクに入ります"), el("div", "", "届く写真は、小さくて粗くなります。"), el("div", "", "リンクを知っている人は、だれでも写真を見られます。"), el("div", "", "きれいなまま送りたい時は、「画像で贈る」で送ってください。"), row(y, n)); }); }
 $("bGift").onclick = async () => {
   const pic = b.fl.some(f => f.p); if (pic && !(await askPhoto())) return; const url = SHARE_URL + "#" + encode(b, names(), "link"); const n = names()[1], text = (n ? n + "さんから、" : "") + "花束が届いています。";
   if (matchMedia("(pointer:coarse)").matches && navigator.share) { try { await navigator.share({ text, url }); } catch (e) {} return; }
@@ -525,7 +542,7 @@ addEventListener("hashchange", arrive); addEventListener("resize", layout); new 
   await Promise.all([face("HtMin", FONT_DATA.min), face("HtMaru", FONT_DATA.maru), face("HtKlee", FONT_DATA.klee), face("HtPop", FONT_DATA.pop), HANA.ready()]);
   const live = new Set(); [store.get("now", ""), ...store.get("keep", []).map(v => v.c)].forEach(c => { const o = c && decode(c); if (o) o.fl.forEach(f => f.p && live.add(f.p)); }); await OSHI.boot(live); OSHI.on(() => { dirty = true; });
   $("note").style.backgroundImage = plain = "linear-gradient(rgba(255,250,240,.35),rgba(255,250,240,.35)),url(" + paperTex() + ")"; showMute(); arrive(); $("load").style.opacity = 0; setTimeout(() => $("load").remove(), 450); requestAnimationFrame(tick);
-  const s = document.createElement("script"); s.src = "kanji.js?v=2"; s.onload = () => face("HtKanji", KANJI_DATA); document.head.append(s);
+  const s = document.createElement("script"); s.src = "kanji.js?v=3"; s.onload = () => face("HtKanji", KANJI_DATA); document.head.append(s);
 })();
 function paperTex() { const p = HANA.kit.desk, c = HANA.cv(600, 700); c.getContext("2d").drawImage(p, p.width * .22, p.height * .2, p.width * .56, p.height * .56, 0, 0, 600, 700); return c.toDataURL("image/jpeg", .85); }
 window.DBG = { b: () => b, set: o => { b = o; dirty = true; refresh(); }, compose, encode, decode, go, card, mk, arrange, start, blank, skip };
