@@ -63,12 +63,13 @@ const HANA = (() => {
   function wrapK(b) {
     if (b.mode !== "wrap") return 1; let k = .64, n = 0, t = 0; b.fl.forEach(f => { const F = FL[f.s]; if (F.charm) return; const up = 892 - f.y, dx = Math.abs(f.x - 500); if (F.kind === "head") { n++; t += up; k = Math.max(k, dx / 285, up / 672); } else k = Math.max(k, dx / (F.kind === "tall" ? 250 : 330), up / (F.kind === "tall" ? 677 : 697)); }); return Math.min(1, n ? Math.max(k, t / n / 455) : k);
   }
+  const STAND = 1300;      // スタンドの布のすその高さ
   const RING = { x: 500, y: 560, r: 300 };
   // 花びんと、フラワースタンドの布。lip は口の形 [左, 右, はしの高さ, 手前のふち, おくのふち]（絵の中の割合）。茎と小花は、手前のふちより下を見せない
-  const LIPS = { vase: [[.252, .773, .010, .023, .004], [.222, .688, .036, .044, .021], [.048, .955, .018, .029, .005]], stand: [[.4, .6, .06, .1], [.46, .57, 0, 0]] };
+  const LIPS = { vase: [[.252, .773, .010, .023, .004], [.222, .688, .036, .044, .021], [.048, .955, .018, .029, .005]], stand: [[.2, .8, .06, .125], [.44, .55, .13, .15]] };
   function vessel(b) {
     if (b.mode === "vase") { const i = b.vase || 0, im = kit.vase[i], h = 452, w = im.width * h / im.height; return { im, id: "vase" + i, x: 500 - w * [.512, .455, .5][i], y: 696, w, h, lip: LIPS.vase[i] }; }
-    if (b.mode === "stand") { const i = b.st || 0, im = dye("stand", i, WCOL[b.wcol].c), h = 600, w = im.width * h / im.height * 1.22; return { im, id: "stand" + i, x: 500 - w * [.505, .52][i], y: 560, w, h, lip: LIPS.stand[i] }; }
+    if (b.mode === "stand") { const i = b.st || 0, im = dye("stand", i, WCOL[b.wcol].c), y = [520, 505][i], h = STAND - y, w = [740, 760][i]; return { im, id: "stand" + i, x: 500 - w * [.495, .492][i], y, w, h, lip: LIPS.stand[i] }; }
     return null;
   }
   const BACK = [[980, 14], [980], [980, 8], [1010, 0], [960, 0], [1050], [1030]];      // うしろの風船の [はば, 上の位置（なければ床に置く）]
@@ -116,8 +117,8 @@ const HANA = (() => {
   function dye(name, i, color, pat) { pat = pat || 0;
     const key = [name, i, color, pat].join(); if (kitTint[key]) return kitTint[key];
     const im = kit[name][i], c = cv(im.width, im.height), x = c.getContext("2d"); x.drawImage(im, 0, 0);
-    const o = x.getImageData(0, 0, c.width, c.height), d = o.data, C = hex(color).map(v => Math.max(v, 6) / 255), dark = 1 - Math.max(...C), g = name === "ribbon" ? 1.35 : name === "balloons" ? .7 : name === "wrap2" ? 1 : 1.12, T = Array.from({ length: 256 }, (_, v) => { const l = Math.pow(v / 255, g), up = Math.max(0, l - .8) * (.35 + dark * .5); return C.map(q => { const p = Math.pow(q, 1 + (1 - l) * .9) * Math.pow(l, .8); return (p + (1 - p) * up) * 255; }); });      // 陰は灰色にせず、その色の濃い色にする（色がにごらない）
-    for (let q = 0; q < d.length; q += 4) if (d[q + 3]) { const t = T[(d[q] * 77 + d[q + 1] * 151 + d[q + 2] * 28) >> 8]; d[q] = t[0]; d[q + 1] = t[1]; d[q + 2] = t[2]; } x.putImageData(o, 0, 0);
+    const o = x.getImageData(0, 0, c.width, c.height), d = o.data, C = hex(color).map(v => Math.max(v, 6) / 255), dark = 1 - Math.max(...C), g = name === "ribbon" ? 1.35 : name === "balloons" ? .7 : name === "wrap2" ? 1 : 1.12, tone = (C, dark) => Array.from({ length: 256 }, (_, v) => { const l = Math.pow(v / 255, g), up = Math.max(0, l - .8) * (.35 + dark * .5); return C.map(q => { const p = Math.pow(q, 1 + (1 - l) * .9) * Math.pow(l, .8); return (p + (1 - p) * up) * 255; }); }), T = tone(C, dark), W = name === "stand" && tone(hex(WCOL[0].c).map(v => v / 255), 0);      // 陰は灰色にせず、その色の濃い色にする（色がにごらない）
+    for (let q = 0; q < d.length; q += 4) if (d[q + 3]) { if (W) { const m = Math.min(1, Math.max(0, (d[q] - d[q + 2]) / (d[q] + 1) / .3)), a = T[d[q]], w = W[d[q]]; for (let u = 0; u < 3; u++) d[q + u] = w[u] + (a[u] - w[u]) * m; continue; } const t = T[(d[q] * 77 + d[q + 1] * 151 + d[q + 2] * 28) >> 8]; d[q] = t[0]; d[q + 1] = t[1]; d[q + 2] = t[2]; } x.putImageData(o, 0, 0);
     if (pat) pattern(x, c, name, i, pat);
     x.globalCompositeOperation = "destination-in"; x.drawImage(im, 0, 0);
     if (Object.keys(kitTint).length > 24) for (const k in kitTint) { delete kitTint[k]; break; }
@@ -149,13 +150,13 @@ const HANA = (() => {
       sheetOf(dye(w, 0, col, pat), w + 0, .04, .2, "cup", g[0], h.x, h.y, .12);
     } else if (pot) {
       if (!o.place) { soft(x, 520, pot.y + pot.h - 6, pot.w * .8, 34, .4); soft(x, 580, 560, 400, 420, .1); }
-      if (b.mode === "stand" && b.back) { const i = b.back - 1, im = dye("balloons", i, RCOL[b.rcol].c), [W2, top] = BACK[i], H2 = im.height * W2 / im.width; [ox, oy] = eye(.1); x.drawImage(o.H ? DEPTH.tall(im, "balloons" + i, .03, .3) : im, 500 - W2 / 2 + ox, (top == null ? 1158 - H2 : top) + oy, W2, H2); }
+      if (b.mode === "stand" && b.back) { const i = b.back - 1, im = dye("balloons", i, RCOL[b.rcol].c), [W2, top] = BACK[i], H2 = im.height * W2 / im.width; [ox, oy] = eye(.1); x.drawImage(o.H ? DEPTH.tall(im, "balloons" + i, .03, .3) : im, 500 - W2 / 2 + ox, (top == null ? STAND - H2 : top) + oy, W2, H2); }
       [ox, oy] = eye(.6); x.drawImage(o.H ? DEPTH.tall(pot.im, pot.id, .1, b.mode === "stand" ? .5 : .72, "tube") : pot.im, pot.x + ox, pot.y + oy, pot.w, pot.h);
       const [l, r, e, f, k] = pot.lip, mx = pot.x + ox + (l + r) / 2 * pot.w, rx = (r - l) / 2 * pot.w; if (b.mode === "vase") { x.save(); x.beginPath(); x.ellipse(mx, pot.y + oy + e * pot.h, rx, (e - k) * pot.h, 0, Math.PI, TAU); x.ellipse(mx, pot.y + oy + e * pot.h, rx, (f - e) * pot.h, 0, 0, Math.PI); x.fillStyle = o.H ? DEPTH.grey(.1) : "rgba(46,34,28,.72)"; x.fill(); x.restore(); }      // 口の中は暗い
     } else ringBase(x, o.place, o.H);
     if (b.mode === "stand") collar(x, pot, ox, oy, o.H);
     const into = (f, g) => { if (!pot || f && FL[f.s].kind === "head") return g(); x.save(); inside(x, pot, ox, oy); g(); x.restore(); };
-    if (b.mode !== "crown" && !o.bare) into(null, () => { if (b.mode === "vase") { x.beginPath(); x.rect(-1500, -1500, 4000, 1500 + pot.y + oy + pot.lip[3] * pot.h + 2); x.clip(); } fl.forEach(f => stem(x, b, f, o.H)); });      // 口より下では、花びんの外に茎を出さない
+    if (b.mode !== "crown" && !o.bare) into(null, () => { if (b.mode === "vase") { x.beginPath(); x.rect(-1500, -1500, 4000, 1500 + pot.y + oy + pot.lip[3] * pot.h + 2); x.clip(); } fl.forEach(f => stem(x, b, f, o.H)); }); if (b.mode === "stand") cuff(x, pot, ox, oy, o.H);      // 口より下では、花びんの外に茎を出さない
     if (hot) { fl.forEach(f => { if (!on(f)) into(f, () => flower(x, b, f, 1, o)); }); if (!o.H) veil(x, b); fl.forEach(f => { if (on(f)) into(f, () => flower(x, b, f, 0, o)); }); }
     else fl.forEach(f => into(f, () => flower(x, b, f, 0, o)));
     if (b.mode === "wrap") {
@@ -177,9 +178,10 @@ const HANA = (() => {
   // 机と布は、真上から見た絵。花束の絵には奥行きがないので、真上から見た机に寝かせると、向きが合う
   const EDGE = { frontWhite: .606, bg1: .797, bg2: .812, bg3: .802 }, AIRY = { bg2: "#5a668f", bg3: "#dcc7ac" };
   const pose = b => b.mode === "stand" ? "stand" : b.place === 3 ? "float" : b.place === 2 ? (b.mode === "crown" ? "wall" : "stand") : b.mode === "vase" ? "stand" : "top";
-  const HULL = { wrap: [[95, 330], [105, 200], [215, 95], [500, 25], [785, 95], [895, 200], [905, 330], [830, 560], [640, 1195], [360, 1195]], vase: [[130, 240], [300, 70], [700, 70], [870, 240], [860, 500], [710, 1150], [290, 1150]], stand: [[60, 300], [200, 30], [800, 30], [940, 300], [900, 700], [800, 1165], [200, 1165], [100, 700]], crown: [[110, 560], [220, 270], [500, 150], [780, 270], [890, 560], [780, 850], [600, 1160], [400, 1160], [220, 850]] };
+  const HULL = { wrap: [[95, 330], [105, 200], [215, 95], [500, 25], [785, 95], [895, 200], [905, 330], [830, 560], [640, 1195], [360, 1195]], vase: [[130, 240], [300, 70], [700, 70], [870, 240], [860, 500], [710, 1150], [290, 1150]], stand: [[60, 300], [200, 30], [800, 30], [940, 300], [900, 700], [880, 1306], [120, 1306], [100, 700]], crown: [[110, 560], [220, 270], [500, 150], [780, 270], [890, 560], [780, 850], [600, 1160], [400, 1160], [220, 850]] };
+  function backBox(b) { const [W2, top] = BACK[b.back - 1], im = kit.balloons[b.back - 1], H2 = im.height * W2 / im.width, y = top == null ? STAND - H2 : top; return [[500 - W2 / 2, y + H2 * .3], [500 + W2 / 2, y + H2 * .3], [500, y]]; }      // うしろの風船も、枠の中に入れる
   function fit(b, r, turn) {      // 花束が、決めた枠にちょうど入る大きさと位置
-    const c = Math.cos(turn), s = Math.sin(turn), wk = wrapK(b), P = HULL[b.mode].map(p => b.mode === "wrap" ? [500 + (p[0] - 500) * wk, 892 + (p[1] - 892) * wk] : p).concat(b.fl.map(f => [f.x + (f.x < 500 ? -60 : 60), f.y - 50])).map(([x, y]) => [x * c - y * s, x * s + y * c]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const c = Math.cos(turn), s = Math.sin(turn), wk = wrapK(b), P = HULL[b.mode].map(p => b.mode === "wrap" ? [500 + (p[0] - 500) * wk, 892 + (p[1] - 892) * wk] : p).concat(b.fl.map(f => [f.x + (f.x < 500 ? -60 : 60), f.y - 50]), b.mode === "stand" && b.back ? backBox(b) : []).map(([x, y]) => [x * c - y * s, x * s + y * c]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const k = Math.min((r.r - r.l) / (x1 - x0), (r.b - r.t) / (y1 - y0)); return { k, c, s, x: (r.l + r.r) / 2 - (x0 + x1) / 2 * k, y: (r.t + r.b) / 2 - (y0 + y1) / 2 * k };
   }
   function shade(id, im, w, h, div, blur) {      // 花束の形そのままの、ぼけた影
@@ -196,7 +198,7 @@ const HANA = (() => {
     const how = pose(b), up = 1 - (o.lay == null ? 1 : o.lay), sg = [1, -1, 0][b.tilt || 0], A = o.low || (rect.r - rect.l) / (rect.b - rect.t) > 1.42 ? .98 : .56, turn = how === "top" && b.mode === "wrap" ? sg * A * (1 - up * .8) : how === "top" ? sg * .16 : how === "float" ? sg * .1 : 0, v = fit(b, rect, how === "top" && b.mode === "wrap" ? sg * A : turn), t = BGS[b.bg] || BGS[0];
     if (up && how !== "stand") { const cx = 500, cy = 600, k = v.k * (1 + up * .1), f = fit(b, rect, sg * A), c = Math.cos(turn), s = Math.sin(turn), at = how === "top" && b.mode === "wrap" ? f : v, px = at.x + (cx * at.c - cy * at.s) * at.k, py = at.y + (cx * at.s + cy * at.c) * at.k; Object.assign(v, { k, c, s, x: px - (cx * c - cy * s) * k, y: py - (cx * s + cy * c) * k }); }
     // 置く所
-    const base = b.mode === "stand" ? 1158 : b.mode === "vase" ? 1146 : b.mode === "wrap" ? 892 + 236 * wrapK(b) : 1128, foot = v.y + base * v.k; x.save(); x.imageSmoothingQuality = "high";
+    const base = b.mode === "stand" ? STAND : b.mode === "vase" ? 1146 : b.mode === "wrap" ? 892 + 236 * wrapK(b) : 1128, foot = v.y + base * v.k; x.save(); x.imageSmoothingQuality = "high";
     if (how === "float") { const col = hex(t.c || AIRY[t.img] || "#ece3d8"), g = x.createRadialGradient(w * .38, h * .3, 0, w * .5, h * .5, Math.hypot(w, h) * .62), m = (q, u) => "rgb(" + col.map(n => Math.min(255, n + (255 - n) * u) * q | 0) + ")"; g.addColorStop(0, m(1, .55)); g.addColorStop(.55, m(1, .12)); g.addColorStop(1, m(.86, 0)); x.fillStyle = g; x.fillRect(0, 0, w, h); }
     else {
       const n = b.place === 2 ? t.img || "bg1" : how === "top" ? (b.place ? "topLinen" : "topWhite") : "frontWhite", im = kit[n], iw = im.width, ih = im.height;
@@ -227,7 +229,10 @@ const HANA = (() => {
     x.save(); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(74,56,50,.46)"; x.fillRect(-500, -500, 2000, 2400); x.restore();
   }
   function collar(x, v, ox, oy, H) {      // スタンドの布と花の間をうめる葉
-    x.save(); inside(x, v, ox, oy); for (let i = 0; i < 13; i++) { const u = i / 12 * 2 - 1, s = i % 3 === 1 ? "ivy" : "eucalyptus", n = i >> 1 & 1, im = imgs[s][n], k = (225 - Math.abs(u) * 30) / Math.max(im.width, im.height); x.save(); x.translate(500 + u * 70, v.y + 62); x.rotate(u * 1.75); x.scale(k * (i % 2 ? -1 : 1), k); x.drawImage(H ? DEPTH.tall(im, "raw" + s + n, .12, .14) : im, -im.width / 2, -im.height * 1.02, im.width, im.height); x.restore(); } x.restore();
+    x.save(); inside(x, v, ox, oy); const wide = v.id === "stand0" ? 190 : 150; for (let i = 0; i < 19; i++) { const u = i / 18 * 2 - 1, s = i % 4 === 1 ? "ivy" : "eucalyptus", n = i >> 1 & 1, im = imgs[s][n], k = (250 - Math.abs(u) * 60) / Math.max(im.width, im.height); x.save(); x.translate(500 + u * wide, v.y + [84, 118][v.id === "stand0" ? 0 : 1] - Math.abs(u) * (v.id === "stand0" ? 14 : 70)); x.rotate(u * 1.15); x.scale(k * (i % 2 ? -1 : 1), k); x.drawImage(H ? DEPTH.tall(im, "raw" + s + n, .12, .14) : im, -im.width / 2, -im.height * 1.02, im.width, im.height); x.restore(); } x.restore();
+  }
+  function cuff(x, v, ox, oy, H) {      // 茎の先をかくす、手前の小さな葉
+    const A = v.id === "stand0"; x.save(); for (let i = 0; i < 11; i++) { const j = [0, 10, 1, 9, 2, 8, 3, 7, 4, 6, 5][i], u = j / 5 - 1, s = j % 3 === 1 ? "ivy" : "eucalyptus", n = j & 1, im = imgs[s][n], k = (A ? 150 : 138) / Math.max(im.width, im.height); x.save(); x.translate(500 + u * (A ? 170 : 92) + ox, v.y + (A ? 100 : 122) - Math.abs(u) * (A ? 12 : 34) + oy); x.rotate(u * 1.25); x.scale(k * (j % 2 ? -1 : 1), k); x.drawImage(H ? DEPTH.tall(im, "raw" + s + n, .2, .14) : im, -im.width / 2, -im.height * .9, im.width, im.height); x.restore(); } x.restore();
   }
   function ringBase(x, flat, H) {      // 花かんむりの土台：つたを輪に並べる
     if (!flat) soft(x, 520, 600, 460, 440, .16); x.save(); x.lineWidth = 15; x.strokeStyle = H ? DEPTH.grey(.12) : "#4b4a2b"; x.beginPath(); x.arc(RING.x, RING.y, RING.r, 0, TAU); x.stroke(); x.lineWidth = 6; x.strokeStyle = H ? DEPTH.grey(.17) : "#8a8450"; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; x.beginPath(); x.moveTo(RING.x + Math.cos(a) * (RING.r - 8), RING.y + Math.sin(a) * (RING.r - 8)); x.lineTo(RING.x + Math.cos(a + .11) * (RING.r + 8), RING.y + Math.sin(a + .11) * (RING.r + 8)); x.stroke(); } x.restore();

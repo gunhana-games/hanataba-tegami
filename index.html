@@ -37,6 +37,8 @@
   /* 道具の欄 */
   #tabs{display:flex;padding:0 6px;border-bottom:1px solid var(--line)} #tabs button{flex:1 1 auto;white-space:nowrap;height:42px;border:0;background:none;font-size:13.5px;color:var(--sub);border-bottom:2px solid transparent;padding:0} #tabs .on{color:var(--rose);border-color:var(--rose)}
   #subs,.mkt{display:flex;gap:6px;padding:7px 10px 0} #subs button,.mkt button{height:30px;padding:0 13px;border:0;border-radius:15px;background:#f1e7d9;color:var(--sub);font-size:12.5px;white-space:nowrap} #subs .on,.mkt .on{background:var(--rose);color:#fff}
+  #subs{overflow-x:auto;scrollbar-width:none} #subs::-webkit-scrollbar{display:none} #subs button{flex:none} #subs .sep{margin-left:9px;position:relative} #subs .sep::before{content:"";position:absolute;left:-9px;top:6px;bottom:6px;width:1px;background:var(--line)} @media (max-width:400px){#subs button{padding:0 11px}}
+  .fl.sh{border-radius:14px;height:auto;padding:4px 2px 8px} .fl.sh.on{background:#f6e3df;color:var(--rose)}
   .tip{flex:none;font-size:11.5px;color:var(--sub);line-height:1.7;margin:0} #list .tip{align-self:center;width:9.5em;margin-left:8px} .wd{width:150px;height:42px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px;outline:none;-webkit-user-select:text;user-select:text} .wd:focus{border-color:var(--rose)} .op.go{background:var(--rose);border-color:var(--rose);color:#fff}
   .crop{width:min(300px,72vw,44vh);touch-action:none;cursor:grab} .zoom{display:flex;align-items:center;gap:10px;justify-content:center;font-size:12px} .zoom input{width:200px;accent-color:var(--rose);height:30px} .pics{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:8px 0} .pics button{height:54px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:0 14px;font-size:13px} .pics button:has(canvas){padding:0;overflow:hidden} .pics canvas{width:50px;height:50px;display:block} .pics .on{border-color:var(--rose)} .big:disabled{opacity:.4}
   #list{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:8px 10px 10px;height:126px;scrollbar-width:none;touch-action:pan-x} #list::-webkit-scrollbar{display:none} @media (hover:hover){#list{cursor:grab}}
@@ -139,20 +141,22 @@
 </div>
 <div class="over" id="over" hidden><div class="sheet" id="sheet"></div></div>
 <div id="load"><div>花をならべています<i></i></div></div>
-<script>function ld(p){var i=document.querySelector("#load i");if(i)i.style.setProperty("--p",p+"%")}</script>
+<script>function ld(p){var i=document.querySelector("#load i");if(i)i.style.setProperty("--p",p+"%")}
+// ゲームのファイルが届かなかった時：1回だけ自動で開き直し、だめならボタンを出す
+addEventListener("error",function(e){var s=e.target,d=document.getElementById("load");if(!s||s.tagName!=="SCRIPT"||s.src.indexOf(new URL(".",location.href).href)||!d||d.dataset.ng)return;d.dataset.ng=1;var n=1;try{n=+sessionStorage.getItem("hanataba-retry")||0;sessionStorage.setItem("hanataba-retry",n?0:1)}catch(_){}if(!n){location.reload();return}d.innerHTML='<div>うまく開けませんでした。<br><button class="op" style="margin-top:14px">もう一度開く</button></div>';d.querySelector("button").onclick=function(){location.reload()}},true)</script>
 <script src="font.js?v=15"></script><script>ld(9)</script>
 <script src="audio.js?v=1"></script><script>ld(12)</script>
 <script src="img.js?v=7"></script><script>ld(68)</script>
-<script src="kit.js?v=6"></script><script>ld(90)</script>
+<script src="kit.js?v=7"></script><script>ld(90)</script>
 <script src="place.js?v=2"></script><script>ld(97)</script>
 <script src="scenes.js?v=12"></script>
 <script src="link.js?v=6"></script>
 <script src="depth.js?v=8"></script>
 <script src="oshi.js?v=10"></script>
 <script src="sets.js?v=3"></script>
-<script src="hana.js?v=20"></script>
+<script src="hana.js?v=21"></script>
 <script src="omote.js?v=1"></script>
-<script src="main.js?v=35"></script>
+<script src="main.js?v=36"></script>
 <!-- アクセス解析ここから -->
 <script>window.GH_RESULT_MANUAL = true;</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-50PH44ZQKQ"></script>
