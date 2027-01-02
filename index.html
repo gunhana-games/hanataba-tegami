@@ -86,6 +86,9 @@
     #title{justify-content:center;align-items:flex-start;padding-left:7vw;gap:28px} #title>*{width:420px}
   }
   @media (max-height:620px) and (max-width:859px){ #list{height:112px} #title{padding-top:16px} }
+  /* 題名より上の細い帯（イベントの案内・月額メンバー）の分だけ、下げる */
+  #title{padding-top:calc(34px + env(safe-area-inset-top) + var(--gh-top, 0px))} #title>.gh-top-sp{display:none}
+  @media (max-height:620px) and (max-width:859px){ #title{padding-top:calc(16px + var(--gh-top, 0px))} }
 </style>
 </head>
 <body class="title">
@@ -257,12 +260,12 @@ a.gh-howto-open{cursor:pointer;white-space:nowrap;}
     <div id="place"></div>
     <div id="say" hidden><span></span></div>
     <div id="title">
+      <div data-gh-member data-gh-top></div>
       <div><h1>花束の手紙</h1><p id="tLead">推しへ、お母さんへ、お父さんへ。<br>花束を贈ると、花言葉が手紙になります。</p></div>
       <div id="tBox">
         <button class="big" id="bStart">花束を作る</button>
         <div class="btns"><button class="mid" id="bCont" hidden>前の続きから</button><button class="mid" id="bBook">花言葉ノート</button><button class="mid" id="bKeep" hidden>とっておいた花束</button></div>
         <div class="links"><a class="more-games gh-howto-open" href="#gh-howto">遊び方とコツ</a><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
-        <div data-gh-member></div>
       </div>
     </div>
   </div>
